@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { Send, CheckCircle, Mail, Phone, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { sendToEmail } from "@/lib/formsubmit";
 
 export default function ContactSection() {
   const ref = useRef(null);
@@ -9,10 +10,28 @@ export default function ContactSection() {
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
 
-  const handle = (e) => {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(false);
+
+  const handle = async (e) => {
     e.preventDefault();
-    setSent(true);
-    toast.success("Ziņa nosūtīta!");
+    setSending(true);
+    setError(false);
+    try {
+      await sendToEmail("kregmi@inbox.lv", {
+        _subject: `Jauns pieteikums no mājaslapas – ${form.name}`,
+        _replyto: form.email,
+        Vārds: form.name,
+        "E-pasts": form.email,
+        Tālrunis: form.phone,
+        Ziņa: form.message,
+      });
+      setSent(true);
+      toast.success("Ziņa nosūtīta!");
+    } catch {
+      setError(true);
+    }
+    setSending(false);
   };
 
   return (
@@ -161,12 +180,18 @@ export default function ContactSection() {
                     className="w-full px-4 py-3 text-sm border border-border rounded-xl focus:outline-none focus:border-accent/50 transition-colors bg-white resize-none placeholder:text-muted-foreground/40"
                   />
                 </div>
+                {error && (
+                  <p role="alert" className="text-sm text-red-700">
+                    Neizdevās nosūtīt ziņu. Lūdzu, rakstiet uz kregmi@inbox.lv vai zvaniet +371 20229997.
+                  </p>
+                )}
                 <button
                   type="submit"
+                  disabled={sending}
                   className="group w-full flex items-center justify-center gap-2 py-3.5 bg-foreground text-background text-sm font-medium rounded-xl hover:bg-accent hover:text-foreground transition-all duration-300 active:scale-[0.98]"
                 >
                   <Send className="w-4 h-4" />
-                  Nosūtīt ziņu
+                  {sending ? "Sūta…" : "Nosūtīt ziņu"}
                 </button>
               </form>
             )}
